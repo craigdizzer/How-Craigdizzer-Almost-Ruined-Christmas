@@ -27,7 +27,11 @@
     '#feedback .fb-sub{text-align:center;color:var(--mut);margin:6px 0 14px;font-size:.95rem}' +
     '#feedback .fb-avg{text-align:center;margin:0 0 14px;color:var(--mut)}' +
     '#feedback .fb-avg b{color:var(--acc);font-size:1.4rem;margin-right:4px}' +
-    '#feedback .fb-stars{color:' + T.star + ';letter-spacing:2px;white-space:nowrap}' +
+    '#feedback .fb-stars{letter-spacing:2px;white-space:nowrap}' +
+    '#feedback .fb-st{color:rgba(255,255,255,.25)}#feedback .fb-st.on{color:' + T.star + '}' +
+    '#feedback .fb-st.half{background:linear-gradient(90deg,' + T.star + ' 50%,rgba(255,255,255,.25) 50%);-webkit-background-clip:text;background-clip:text;color:transparent}' +
+    '#feedback h3{text-align:center;font:600 1rem system-ui,sans-serif;color:var(--mut);margin:0 0 8px}' +
+    '#feedback .fb-latest{margin:0 0 18px}' +
     '#feedback .fb-tabs{display:flex;gap:8px;margin:0 0 14px}' +
     '#feedback .fb-tab{flex:1;min-height:46px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--fg);font:600 .95rem system-ui,sans-serif;cursor:pointer}' +
     '#feedback .fb-tab[aria-selected=true]{border-color:var(--acc);color:var(--acc);background:rgba(255,255,255,.06)}' +
@@ -64,7 +68,14 @@
     if (text != null) e.textContent = text;
     return e;
   }
-  function stars(n) { return '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n); }
+  function starsEl(v) {
+    var w = el('span', 'fb-stars'); w.setAttribute('role', 'img'); w.setAttribute('aria-label', v + ' out of 5 stars');
+    for (var i = 1; i <= 5; i++) {
+      var d = v - (i - 1), t = el('span', 'fb-st' + (d >= 0.75 ? ' on' : d >= 0.25 ? ' half' : ''), '★');
+      w.appendChild(t);
+    }
+    return w;
+  }
 
   var mode = root.getAttribute('data-mode') || 'full';
   var href = root.getAttribute('data-href') || 'guestbook.html';
@@ -84,7 +95,7 @@
         if (rv.length) {
           var m = rv.reduce(function (a, r) { return a + r.rating; }, 0) / rv.length;
           ta.appendChild(el('b', null, m.toFixed(1)));
-          ta.appendChild(el('span', 'fb-stars', stars(Math.round(m))));
+          ta.appendChild(starsEl(m));
           ta.appendChild(document.createTextNode(' · ' + rv.length + (rv.length === 1 ? ' review' : ' reviews') + (gb ? ' · ' + gb + (gb === 1 ? ' guestbook entry' : ' guestbook entries') : '')));
         } else ta.textContent = gb + (gb === 1 ? ' guestbook entry' : ' guestbook entries');
       }).catch(function () {});
@@ -131,9 +142,23 @@
   form.appendChild(pickWrap); form.appendChild(nameWrap); form.appendChild(msgWrap); form.appendChild(hp); form.appendChild(go); form.appendChild(note);
 
   var list = el('ul'); var empty = el('p', 'fb-empty'); var more = el('button', 'fb-go fb-more', 'Show more'); more.type = 'button';
-  fb.appendChild(h2); fb.appendChild(sub); fb.appendChild(avg); fb.appendChild(tabs); fb.appendChild(form); fb.appendChild(list); fb.appendChild(empty); fb.appendChild(more);
+  var latestN = parseInt(root.getAttribute('data-latest') || '0', 10);
+  var latest = el('div', 'fb-latest'), latestList = el('ul');
+  latest.appendChild(el('h3', null, 'Latest from readers')); latest.appendChild(latestList); latest.style.display = 'none';
+  if (!root.hasAttribute('data-notitle')) fb.appendChild(h2);
+  fb.appendChild(sub); fb.appendChild(avg); if (latestN) fb.appendChild(latest); fb.appendChild(tabs); fb.appendChild(form); fb.appendChild(list); fb.appendChild(empty); fb.appendChild(more);
   root.appendChild(fb);
   root.style.display = '';
+
+  function entryLi(r) {
+    var li = el('li'), head = el('div', 'fb-head');
+    head.appendChild(el('span', 'fb-name', r.name && r.name.trim() ? r.name.trim() : 'Anonymous'));
+    if (r.kind === 'review' && r.rating) head.appendChild(starsEl(r.rating));
+    var d = new Date(r.created_at);
+    if (!isNaN(d)) head.appendChild(el('span', 'fb-date', d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })));
+    li.appendChild(head); li.appendChild(el('p', 'fb-text', r.message));
+    return li;
+  }
 
   function paintStars() {
     starBtns.forEach(function (b, i) {
@@ -157,7 +182,7 @@
     if (reviews.length) {
       var sum = reviews.reduce(function (a, r) { return a + r.rating; }, 0), m = sum / reviews.length;
       avg.appendChild(el('b', null, m.toFixed(1)));
-      avg.appendChild(el('span', 'fb-stars', stars(Math.round(m))));
+      avg.appendChild(starsEl(m));
       avg.appendChild(document.createTextNode(' · ' + reviews.length + (reviews.length === 1 ? ' review' : ' reviews')));
     }
 
@@ -166,15 +191,12 @@
     msgIn.placeholder = isR ? 'What did you think of the ' + noun + '?' : 'Leave a message for the guestbook';
 
     list.textContent = '';
-    rows.slice(0, state.shown).forEach(function (r) {
-      var li = el('li'), head = el('div', 'fb-head');
-      head.appendChild(el('span', 'fb-name', r.name && r.name.trim() ? r.name.trim() : 'Anonymous'));
-      if (r.kind === 'review' && r.rating) head.appendChild(el('span', 'fb-stars', stars(r.rating)));
-      var d = new Date(r.created_at);
-      if (!isNaN(d)) head.appendChild(el('span', 'fb-date', d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })));
-      li.appendChild(head); li.appendChild(el('p', 'fb-text', r.message));
-      list.appendChild(li);
-    });
+    rows.slice(0, state.shown).forEach(function (r) { list.appendChild(entryLi(r)); });
+    latestList.textContent = '';
+    if (latestN && state.rows.length) {
+      state.rows.slice(0, latestN).forEach(function (r) { latestList.appendChild(entryLi(r)); });
+      latest.style.display = '';
+    }
     more.style.display = rows.length > state.shown ? '' : 'none';
     empty.style.display = (state.loaded && !rows.length) || state.failed ? '' : 'none';
     empty.textContent = state.failed ? 'The entries could not be loaded right now.'

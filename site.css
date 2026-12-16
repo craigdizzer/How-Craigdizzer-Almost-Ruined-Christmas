@@ -39,3 +39,5 @@ body.home{font:500 1rem/1.5 Fredoka,Georgia,sans-serif;padding:26px 16px 48px;mi
 .more a[aria-disabled=true]{cursor:default}.more a[aria-disabled=true] img{filter:brightness(.6)}
 .dl a{align-items:center}.dl img{flex:none;border-radius:6px}.dl a span:first-of-type{margin-right:auto}
 footer.home{text-align:center;opacity:.7;font-size:.85rem;margin-top:10px}
+
+.topnav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:720px;margin:0 auto;padding:12px 8px 4px}.topnav a{font:600 .85rem system-ui,sans-serif;text-decoration:none;color:#f6f1e4;border:1px solid #3c4c8c;border-radius:999px;background:#1b2956;padding:8px 11px;min-height:40px;display:inline-flex;align-items:center}.topnav a:hover{border-color:#f6f1e4}
